@@ -2,11 +2,15 @@
 .*
 *.md
 !/AGENTS.md
+!/CHANGELOG.md
 !/CLAUDE.md
 !/README.md
+!/RELEASE.md
 !/.gitattributes
 !/.github
 !/.github/**/*.md
 !/.gitignore
 !/.pre-commit-config.yaml
+!/.release-please-manifest.json
 !/commitlint.config.mjs
+!/release-please-config.json
