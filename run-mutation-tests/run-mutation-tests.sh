@@ -19,8 +19,20 @@ run_change() {
 }
 
 # The tree sits outside the workspace so that its mutations.xml files stay out of the report action's default glob, which would count them as the pull request's and which the action rejects when a file also matches reference-reports.
+# A self-hosted runner empties RUNNER_TEMP but keeps .git, so the last job's worktree stays registered until it is pruned.
 checkout_base() {
+  git worktree prune
   git worktree add --detach "$RUNNER_TEMP/mutation-base" "$BASE_SHA"
+}
+
+# PITest writes a report as it goes and closes it only at the end, and the report step fails on malformed XML.
+remove_unfinished_reports() {
+  local report
+  while IFS= read -r -d '' report; do
+    if [[ $(tail -c 64 "$report") != *'</mutations>' ]]; then
+      rm "$report"
+    fi
+  done < <(find . -type f -path '*/build/reports/pitest/mutations.xml' -print0)
 }
 
 # The plugin's classesFile ignores a class the base lacks, so only the modules that exist there run, and a base with none of them runs nothing and still succeeds.
@@ -30,7 +42,8 @@ run_base() {
   timeout "$TIMEOUT" ./gradlew mutationTestChanged \
     "-PmutationTesting.classesFile=$GITHUB_WORKSPACE/build/mutation-testing/changed-classes.txt" || status=$?
   if [[ $status -ne 0 ]]; then
-    echo "::warning::Mutation tests on the base commit failed or timed out. The comparison uses whatever reports the base produced, and nothing was cached, so the next push tries again."
+    echo "::warning::Mutation tests on the base commit failed or timed out. The comparison uses only the reports the base finished, and nothing was cached, so the next push tries again."
+    remove_unfinished_reports
   fi
   return "$status"
 }

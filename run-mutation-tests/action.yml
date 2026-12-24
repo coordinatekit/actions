@@ -54,7 +54,7 @@ runs:
       env:
         TIMEOUT: ${{ inputs.timeout }}
 
-    # A failed base run feeds its partial reports to this run's comment but saves nothing, so the next push tries again.
+    # A failed base run feeds its finished reports to this run's comment but saves nothing, so the next push tries again.
     - name: Save base mutation reports
       if: steps.base-run.outcome == 'success'
       uses: actions/cache/save@v6

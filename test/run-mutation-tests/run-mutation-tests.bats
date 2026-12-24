@@ -90,6 +90,18 @@ EOF
   [ "$(git -C "$RUNNER_TEMP/mutation-base" rev-parse HEAD)" = "$base" ]
 }
 
+@test "checkout-base runs again after the runner empties RUNNER_TEMP" {
+  commit_change
+  base=$(git rev-parse HEAD^1)
+  BASE_SHA=$base "$script" checkout-base
+  rm -rf "$RUNNER_TEMP"
+  mkdir "$RUNNER_TEMP"
+
+  BASE_SHA=$base "$script" checkout-base
+
+  [ "$(git -C "$RUNNER_TEMP/mutation-base" rev-parse HEAD)" = "$base" ]
+}
+
 @test "run-base runs in the base tree with the change's class list" {
   prepare_base 'exit 0'
 
@@ -120,6 +132,20 @@ EOF
 
   [ "$status" -eq 124 ]
   printf '%s\n' "$output" | grep -q '^::warning::Mutation tests on the base commit failed or timed out\.'
+}
+
+@test "run-base keeps only the finished reports after a failed run" {
+  # shellcheck disable=SC2016 # The variables expand when gradlew runs.
+  prepare_base 'for module in app lib core; do mkdir -p "$module/build/reports/pitest"; done
+printf "<mutations>\n</mutations>\n" > app/build/reports/pitest/mutations.xml
+printf "<mutations>\n<mutation detected=" > lib/build/reports/pitest/mutations.xml
+: > core/build/reports/pitest/mutations.xml
+exec sleep 20'
+
+  TIMEOUT=1s run "$script" run-base
+
+  [ "$status" -eq 124 ]
+  [ "$(cd "$RUNNER_TEMP/mutation-base" && find . -name mutations.xml)" = ./app/build/reports/pitest/mutations.xml ]
 }
 
 @test "run-all runs pitest in every module" {

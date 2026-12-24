@@ -15,11 +15,12 @@ On a `pull_request` event, the action runs these steps in order:
 3. Restores the base's reports from the Actions cache. The key is `mutation-base-<base SHA>-<hash of the class list>`,
    and the entry holds the class list along with the reports, so an entry is never empty.
 4. On a cache miss, checks out the base commit as a worktree under `$RUNNER_TEMP`, outside the workspace, so the base's
-   reports stay out of the report action's default glob.
+   reports stay out of the report action's default glob. Stale worktree registrations are pruned first, so a self-hosted
+   runner can check out the base again.
 5. On a cache miss, runs `mutationTestChanged` in that worktree with `-PmutationTesting.classesFile` pointing at the
    change's class list. The step uses `continue-on-error`, so a failing base never fails the job. When the run fails or
-   times out, the step logs a warning, the comparison uses whatever reports the base produced, and nothing is cached, so
-   the next push tries again.
+   times out, the step logs a warning and removes any report PITest did not finish, the comparison uses the rest, and
+   nothing is cached, so the next push tries again.
 6. Saves the base's reports to the cache when the base run succeeded.
 
 When the change selects no class, the plugin writes no class list. The restore, checkout, and base steps are skipped,
