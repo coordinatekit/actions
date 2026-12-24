@@ -21,3 +21,12 @@ repos:
         stages: [commit-msg]
         pass_filenames: true
         additional_dependencies: ["@commitlint/config-conventional@21.3.0"]
+  - repo: local
+    hooks:
+      - id: test-actions
+        name: test actions
+        language: system
+        entry: test/run.sh
+        pass_filenames: false
+        files: ^(test/|[^/.]+/(action\.yml|[^/]+\.sh)$)
+        stages: [pre-commit]
