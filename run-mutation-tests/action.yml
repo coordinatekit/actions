@@ -1,0 +1,80 @@
+name: Run mutation tests
+description: Runs the mutation-testing Gradle contract on a pull request and on its base commit, then reports both.
+
+inputs:
+  github-token:
+    description: Token the report step uses to comment on the pull request.
+    default: ${{ github.token }}
+  timeout:
+    description: Longest time one Gradle run may take, in the form the timeout command accepts.
+    default: 20m
+
+runs:
+  using: composite
+  steps:
+    # This runs first so that a shallow checkout fails with its message instead of JGit's.
+    - name: Find base commit
+      id: base
+      if: github.event_name == 'pull_request'
+      shell: bash
+      run: '"$GITHUB_ACTION_PATH/run-mutation-tests.sh" find-base'
+
+    # The plugin's task writes the class list, and deletes it when nothing is selected, so hashFiles is empty exactly when there is nothing to mutate.
+    - name: Run mutation tests on the change
+      if: github.event_name == 'pull_request'
+      shell: bash
+      run: '"$GITHUB_ACTION_PATH/run-mutation-tests.sh" run-change'
+      env:
+        TIMEOUT: ${{ inputs.timeout }}
+
+    # The class list rides along in the entry so that it is never empty, which lets a pull request whose classes are all new on base still save one. A hit writes it back over an identical copy, since the key holds its hash.
+    - name: Restore base mutation reports
+      id: base-reports
+      if: github.event_name == 'pull_request' && hashFiles('build/mutation-testing/changed-classes.txt') != ''
+      uses: actions/cache/restore@v6
+      with:
+        path: |
+          ${{ runner.temp }}/mutation-base/**/build/reports/pitest/mutations.xml
+          build/mutation-testing/changed-classes.txt
+        key: mutation-base-${{ steps.base.outputs.sha }}-${{ hashFiles('build/mutation-testing/changed-classes.txt') }}
+
+    - name: Check out base
+      if: github.event_name == 'pull_request' && hashFiles('build/mutation-testing/changed-classes.txt') != '' && steps.base-reports.outputs.cache-hit != 'true'
+      shell: bash
+      run: '"$GITHUB_ACTION_PATH/run-mutation-tests.sh" checkout-base'
+      env:
+        BASE_SHA: ${{ steps.base.outputs.sha }}
+
+    - name: Run mutation tests on base
+      id: base-run
+      if: github.event_name == 'pull_request' && hashFiles('build/mutation-testing/changed-classes.txt') != '' && steps.base-reports.outputs.cache-hit != 'true'
+      continue-on-error: true
+      shell: bash
+      run: '"$GITHUB_ACTION_PATH/run-mutation-tests.sh" run-base'
+      env:
+        TIMEOUT: ${{ inputs.timeout }}
+
+    # A failed base run feeds its partial reports to this run's comment but saves nothing, so the next push tries again.
+    - name: Save base mutation reports
+      if: steps.base-run.outcome == 'success'
+      uses: actions/cache/save@v6
+      with:
+        path: |
+          ${{ runner.temp }}/mutation-base/**/build/reports/pitest/mutations.xml
+          build/mutation-testing/changed-classes.txt
+        key: ${{ steps.base-reports.outputs.cache-primary-key }}
+
+    - name: Run mutation tests on every module
+      if: github.event_name != 'pull_request'
+      shell: bash
+      run: '"$GITHUB_ACTION_PATH/run-mutation-tests.sh" run-all'
+      env:
+        TIMEOUT: ${{ inputs.timeout }}
+
+    # The base run's reports are read where it wrote them, or where a cache hit put them back.
+    - name: Add mutation results to PR
+      uses: coordinatekit/mutation-report@v1
+      continue-on-error: ${{ github.event.pull_request.head.repo.fork == true }} # Fork tokens are read-only
+      with:
+        github-token: ${{ inputs.github-token }}
+        reference-reports: ${{ hashFiles('build/mutation-testing/changed-classes.txt') != '' && format('{0}/mutation-base/**/build/reports/pitest/mutations.xml', runner.temp) || '' }}

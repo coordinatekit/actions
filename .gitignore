@@ -14,3 +14,6 @@
 !/.release-please-manifest.json
 !/commitlint.config.mjs
 !/release-please-config.json
+!/run-mutation-tests/
+!/test/
+!/*/README.md
