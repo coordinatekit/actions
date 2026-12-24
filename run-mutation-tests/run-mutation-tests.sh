@@ -5,10 +5,15 @@
 set -euo pipefail
 
 # Writes the base commit to the sha output. A shallow checkout fails here with a clearer message than JGit's.
+# HEAD^1 is the base only on the pull request's merge commit, so HEAD must have a second parent.
 find_base() {
   local sha
   if ! sha=$(git rev-parse --verify --quiet 'HEAD^1^{commit}'); then
     echo "::error::The base commit HEAD^1 is missing. Check out with fetch-depth: 2."
+    exit 1
+  fi
+  if ! git rev-parse --verify --quiet 'HEAD^2^{commit}' > /dev/null; then
+    echo "::error::HEAD is not a merge commit. Check out the pull request's merge commit, which actions/checkout does by default, with fetch-depth: 2."
     exit 1
   fi
   echo "sha=$sha" >> "$GITHUB_OUTPUT"

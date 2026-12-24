@@ -12,7 +12,7 @@ inputs:
 runs:
   using: composite
   steps:
-    # This runs first so that a shallow checkout fails with its message instead of JGit's.
+    # This runs first so that a shallow checkout fails with its message instead of JGit's, and so that a checkout that is not a merge commit fails before anything is compared or cached.
     - name: Find base commit
       id: base
       if: github.event_name == 'pull_request'

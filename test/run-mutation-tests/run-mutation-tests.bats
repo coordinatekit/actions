@@ -32,6 +32,14 @@ commit_change() {
   git commit --quiet --allow-empty -m change
 }
 
+# Merges a branch into the current one, leaving HEAD shaped like a pull request's merge commit.
+merge_change() {
+  git checkout --quiet -b change
+  commit_change
+  git checkout --quiet -
+  git merge --quiet --no-ff -m merge change
+}
+
 # Checks out the base with the given gradlew command in place of the committed one.
 prepare_base() {
   commit_change
@@ -40,7 +48,7 @@ prepare_base() {
 }
 
 @test "find-base writes the first parent" {
-  commit_change
+  merge_change
 
   "$script" find-base
 
@@ -52,6 +60,16 @@ prepare_base() {
 
   [ "$status" -eq 1 ]
   [ "$output" = "::error::The base commit HEAD^1 is missing. Check out with fetch-depth: 2." ]
+  [ ! -s "$GITHUB_OUTPUT" ]
+}
+
+@test "find-base fails when HEAD is not a merge commit" {
+  commit_change
+
+  run "$script" find-base
+
+  [ "$status" -eq 1 ]
+  [ "$output" = "::error::HEAD is not a merge commit. Check out the pull request's merge commit, which actions/checkout does by default, with fetch-depth: 2." ]
   [ ! -s "$GITHUB_OUTPUT" ]
 }
 
