@@ -11,9 +11,7 @@
 !/.github/**/*.md
 !/.gitignore
 !/.pre-commit-config.yaml
-!/.release-please-manifest.json
 !/commitlint.config.mjs
-!/release-please-config.json
 !/run-mutation-tests/
 !/test/
 !/*/README.md
