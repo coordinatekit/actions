@@ -2,7 +2,7 @@
 title: Releasing
 ---
 
-A release of this repository is cut by merging the release pull request that [release-please](https://github.com/googleapis/release-please) keeps open against `main`. The `Release` workflow in `.github/workflows/release.yml` runs on every push to `main`. It opens a pull request with a title like `chore: release 1.2.0`, holding the next version and its changelog entry, and updates that pull request as further changes merge.
+A release of this repository is cut by merging the release pull request that [release-please](https://github.com/googleapis/release-please) keeps open against `main`. The `Release` workflow in `.github/workflows/self-release.yml` runs on every push to `main`. It opens a pull request with a title like `chore: release 1.2.0`, holding the next version and its changelog entry, and updates that pull request as further changes merge.
 
 ## Cutting a release
 

@@ -11,7 +11,7 @@ permissions:
 
 jobs:
   run-mutation-tests:
-    uses: ./.github/workflows/test-run-mutation-tests.yml
+    uses: ./.github/workflows/self-test-run-mutation-tests.yml
 
   # The one required check. It runs even when a test fails, because GitHub counts a skipped
   # required check as passed.
