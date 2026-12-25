@@ -1,15 +1,7 @@
 name: Sync Labels
 
 on:
-  push:
-    branches: [main]
-    paths:
-      - ".github/labels.yml"
-      - ".github/workflows/labels.yml"
-  pull_request:
-    paths:
-      - ".github/labels.yml"
-      - ".github/workflows/labels.yml"
+  workflow_call:
 
 permissions:
   contents: read
