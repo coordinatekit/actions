@@ -10,7 +10,8 @@ Composite GitHub Actions and reusable workflows for CoordinateKit repositories.
 
 ## Reusable workflows
 
-| Workflow                                                            | What it does                                                            |
-| ------------------------------------------------------------------- | ----------------------------------------------------------------------- |
-| [`sync-labels.yml`](.github/workflows/README.md#sync-labelsyml)     | Makes a repository's labels match its `.github/labels.yml`.             |
-| [`lint-pr-title.yml`](.github/workflows/README.md#lint-pr-titleyml) | Lints a pull request title with the repository's own `commitlint` hook. |
+| Workflow                                                                      | What it does                                                                    |
+| ----------------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
+| [`lint-pr-title.yml`](.github/workflows/README.md#lint-pr-titleyml)           | Lints a pull request title with the repository's own `commitlint` hook.         |
+| [`run-release-please.yml`](.github/workflows/README.md#run-release-pleaseyml) | Keeps a release pull request open, and publishes the release when it is merged. |
+| [`sync-labels.yml`](.github/workflows/README.md#sync-labelsyml)               | Makes a repository's labels match its `.github/labels.yml`.                     |
