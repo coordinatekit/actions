@@ -1,8 +1,6 @@
 {
   "$schema": "https://raw.githubusercontent.com/googleapis/release-please/main/schemas/config.json",
-  "release-type": "simple",
-  "include-component-in-tag": false,
-  "pull-request-title-pattern": "chore: release${component} ${version}",
+  "always-update": true,
   "changelog-sections": [
     { "type": "feat", "section": "Features" },
     { "type": "fix", "section": "Bug Fixes" },
@@ -10,5 +8,11 @@
     { "type": "build", "section": "Build" },
     { "type": "revert", "section": "Reverts" }
   ],
-  "packages": { ".": { "initial-version": "1.0.0" } }
+  "include-component-in-tag": false,
+  "packages": { ".": { "initial-version": "0.1.0" } },
+  "plugins": [{ "type": "sentence-case" }],
+  "pull-request-footer": "This pull request was generated with [Release Please](https://github.com/googleapis/release-please).",
+  "pull-request-header": "Merging this pull request publishes the release below.\n",
+  "pull-request-title-pattern": "chore: release${component} ${version}",
+  "release-type": "simple"
 }
